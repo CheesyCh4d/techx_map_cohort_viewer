@@ -28,6 +28,9 @@ To share it, send that file. Zip it first if your email system blocks `.html` at
 
 **Students** (who is included)
 - **School**, **Ethnicity** and **Gender**. The menus list whatever values your files contain.
+- **Years in district:** e.g. "5+ years in a row" keeps only students who appear in StudentsBySchool for at least that many consecutive school years. Any term counts for a year, and all of those students' results are shown. Use it to look at students who've grown up in the district.
+  - The count only covers the years you load. With files from 2019-20 on, 8 years is the most anyone can have.
+  - A year with no files breaks every student's run, and the note under the chart says so.
 - Each student is counted by their details as listed for that term. In same-students comparisons, the first term counts.
 - Small groups are greyed out, and the chosen group is named on charts, PDFs and exports.
 - **Show students** turns on the student drill-down (see below).
