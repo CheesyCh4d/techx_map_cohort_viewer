@@ -32,11 +32,12 @@ To share it, send that file. Zip it first if your email system blocks `.html` at
   - The count only covers the years you load. With files from 2019-20 on, 8 years is the most anyone can have.
   - A year with no files breaks every student's run, and the note under the chart says so.
 - Each student is counted by their details as listed for that term. In same-students comparisons, the first term counts.
-- Small groups are greyed out, and the chosen group is named on charts, PDFs and exports.
+- Small groups are greyed out (unless Small groups is set to Color), and the chosen group is named on charts, PDFs and exports.
 - **Show students** turns on the student drill-down (see below).
 
 **Format** (how to view or share)
 - **Display: Chart / Table.**
+- **Small groups: Grey / Color.** Grey (the default) greys out bars with fewer than 10 students. Color shows them like every other bar, which helps small districts where many grades have under 10 students. The N is still shown and the hover tip still warns. The page remembers the choice in that browser.
 - **Download: PDF** saves the current view straight to a PDF file: landscape, multi-page, with page numbers. The page builds the PDF itself, so it works offline.
 - **Download: Summary CSV** saves counts and percentages for all cohorts (never student rows).
 
@@ -67,7 +68,7 @@ To share the tool with another district, send them `index.html`. That one file i
 - Subject comes from the Subject column, except when Course names Reading or Language Usage. Newer CDFs file both under Subject "Language Arts", so Course is used to split them into Reading, Language Usage and Reading (Spanish).
 - Comparisons end on the next "To" term after the "From" term. Spring → Fall means the following fall.
 - Changes are shown as median-percentile change and the change in % of students in HiAvg + High.
-- Bars with fewer than 10 students are greyed out.
+- Bars with fewer than 10 students are greyed out, unless Small groups is set to Color. Tables and the summary CSV always mark them "N<10".
 
 ## Fake data for testing
 ```

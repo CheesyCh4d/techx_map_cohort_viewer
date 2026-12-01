@@ -390,6 +390,13 @@
         </span>
       </div>
       <div class="ctl-line">
+        <span class="ctl-label">Small groups</span>
+        <span class="seg-toggle" role="group" aria-label="Small groups" title="Bars with fewer than 10 students. Grey is a reminder to treat them with care; Color shows them like every other bar.">
+          <button type="button" data-small="grey" aria-pressed="true">Grey</button>
+          <button type="button" data-small="color" aria-pressed="false">Color</button>
+        </span>
+      </div>
+      <div class="ctl-line">
         <span class="ctl-label">Download</span>
         <button type="button" id="pdf" title="Save the current view as a PDF file.">PDF</button>
         <button type="button" id="export" title="Counts and percentages for all cohorts, for the current subjects, terms and students.">Summary CSV</button>
@@ -440,8 +447,8 @@ const SEASONS = ["Fall", "Winter", "Spring"];  // order within a school year
 // The version of this tool. Bump it for each GitHub release (e.g. "1.1.0"),
 // so people can tell which copy they have: it shows next to the title and
 // in the PDF footer.
-const APP_VERSION = "1.1.0";
-const MIN_N = 10;              // bars with fewer students than this are greyed out
+const APP_VERSION = "1.2.0";
+const MIN_N = 10;              // bars with fewer students than this are greyed out (unless Small groups = Color)
 const PREFERRED_SUBJECTS = ["Reading", "Mathematics", "Language Usage", "Science"];
 
 /* Every term gets one whole number, its "term index", so terms sort and
@@ -909,7 +916,11 @@ function aggregateMatched(f, subjects, fromSeason, toSeason) {
    A row is either one term ({cohort, termIdx}) or, in compare mode, a pair
    of terms ({cohort, fromIdx, toIdx}).
    ========================================================================= */
-const ui = { view: "cohort", table: false, compare: false };
+const ui = { view: "cohort", table: false, compare: false, smallColor: false };
+
+// Should a bar with n students be greyed out? Only when it's small AND the
+// "Small groups" setting is on Grey. Small districts may pick Color instead.
+const dim = (n) => n < MIN_N && !ui.smallColor;
 
 const checkedValues = (sel) => [...document.querySelectorAll(sel + " input:checked")].map((i) => i.value);
 const selectedSubjects = () => checkedValues("#subjects");
@@ -1042,19 +1053,19 @@ const top2 = (c) => pct(c.counts.HiAvg + c.counts.High, c.n);
 
 function renderTermCell(c, label) {
   if (!c) return `<div class="cell">${barBlock(null)}</div>`;
-  return `<div class="cell${c.n < MIN_N ? " lown" : ""}">${barBlock(c, label)}</div>`;
+  return `<div class="cell${dim(c.n) ? " lown" : ""}">${barBlock(c, label)}</div>`;
 }
 
 function renderPairCell(p, s, label, subject) {
   if (!p) return `<div class="cell">${barBlock(null)}</div>`;
   const { from, to } = p;
   const line = (c, season, idx) =>
-    `<div class="pline${c && c.n < MIN_N ? " lown" : ""}"><span class="ptag">${season}</span>${barBlock(c, `${termShort(idx)} · ${label}`)}</div>`;
+    `<div class="pline${c && dim(c.n) ? " lown" : ""}"><span class="ptag">${season}</span>${barBlock(c, `${termShort(idx)} · ${label}`)}</div>`;
   let delta = `<div class="delta">change needs both terms</div>`;
   if (from && to && from.median !== null && to.median !== null) {
     const dm = to.median - from.median;
     const dt = Math.round(top2(to) - top2(from));
-    const low = from.n < MIN_N || to.n < MIN_N;
+    const low = dim(from.n) || dim(to.n);
     const tip = `${subject}: ${termShort(from.termIdx)} → ${termShort(to.termIdx)}\n` +
       `Median percentile ${from.median} → ${to.median} (${signed(dm)})\n` +
       `HiAvg + High ${top2(from).toFixed(0)}% → ${top2(to).toFixed(0)}% (${signed(dt)} points)` +
@@ -1113,7 +1124,7 @@ function render() {
   $("#legend").innerHTML = `<div class="legend">` +
     QUINTILES.map((qt) => `<span><i class="swatch" style="background:var(--q-${qt.key.toLowerCase()})"></i>${qt.key} <small>(${qt.range.replace(" percentile", "")})</small></span>`).join("") +
     `<span><i class="swatch dot"></i>Median percentile</span>
-     <span><i class="swatch grey"></i>Fewer than ${MIN_N} students</span></div>`;
+     ${ui.smallColor ? `<span>N under ${MIN_N}: treat with care</span>` : `<span><i class="swatch grey"></i>Fewer than ${MIN_N} students</span>`}</div>`;
 
   if (ui.table) {
     chart.innerHTML = renderTable(panels, s);
@@ -1163,7 +1174,7 @@ function notesList(s) {
     s.compare ? `Comparisons: percentiles are measured against each season's national norms, so a positive change means the group gained ground on students nationally, not just that scores went up. "Same students only" counts students with a result in both terms; otherwise each term shows everyone tested then. "pts HiAvg+High" is the change in the share of students in the top two quintiles, in percentage points.` : "",
     "One test per student per subject per term (the growth-measure test, otherwise the latest).",
     s.filter.streak !== "__all" ? streakNote(Number(s.filter.streak)) : "",
-    s.groupText ? `Student group (${s.groupText}): each student's details as listed for that term${s.compare && s.matched ? " (the first term, for same-students comparisons)" : ""}. Small groups are greyed out; treat them with care.` : "",
+    s.groupText ? `Student group (${s.groupText}): each student's details as listed for that term${s.compare && s.matched ? " (the first term, for same-students comparisons)" : ""}. ${ui.smallColor ? `Groups under ${MIN_N} students are shown in color` : "Small groups are greyed out"}; treat them with care.` : "",
   ].filter(Boolean);
 }
 
@@ -1215,7 +1226,7 @@ function visibleTableRows(panels, s) {
 function renderTable(panels, s) {
   const head = s.compare ? PAIR_COLUMNS : TERM_COLUMNS;
   const body = visibleTableRows(panels, s).map((row) => {
-    const low = String(row[row.length - 1]).includes("N<");
+    const low = !ui.smallColor && String(row[row.length - 1]).includes("N<");
     return `<tr class="${low ? "lown" : ""}">${row.map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`;
   }).join("");
   return `<div class="table-wrap"><table class="data"><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -1443,7 +1454,7 @@ function buildPdf() {
   // One bar + median lane + N label; top edge at yTop. 28 points tall.
   function bar(x, yTop, c) {
     if (!c) { pg.text(x, yTop + 9, "no tests", 7, { color: P_MUTED }); return; }
-    const low = c.n < MIN_N;
+    const low = dim(c.n);
     for (let t = 0; t <= 100; t += 20) pg.line(x + plotW * t / 100, yTop - 1, x + plotW * t / 100, yTop + 28, P_LINE, 0.4);
     let left = 0;
     const present = QUINTILES.filter((q) => c.counts[q.key]);
@@ -1494,8 +1505,12 @@ function buildPdf() {
   }
   pg.circle(lx + 4, y + 4, 4, P_WHITE, P_INK, 1);
   lx += 12 + pg.text(lx + 12, y + 7, "Median percentile", 7.5, { color: P_INK2 }) + 12;
-  pg.rect(lx, y, 8, 8, greyed("#7d7c22"));
-  pg.text(lx + 12, y + 7, `Fewer than ${MIN_N} students`, 7.5, { color: P_INK2 });
+  if (ui.smallColor) {
+    pg.text(lx, y + 7, `N under ${MIN_N}: treat with care`, 7.5, { color: P_INK2 });
+  } else {
+    pg.rect(lx, y, 8, 8, greyed("#7d7c22"));
+    pg.text(lx + 12, y + 7, `Fewer than ${MIN_N} students`, 7.5, { color: P_INK2 });
+  }
   y += 20;
 
   if (!panels.length) pg.text(PM, y + 20, "No results for this selection.", 10, { color: P_INK2 });
@@ -1524,7 +1539,7 @@ function buildPdf() {
         if (pair && pair.from && pair.to && pair.from.median !== null && pair.to.median !== null) {
           const dm = pair.to.median - pair.from.median;
           const dt = Math.round(top2(pair.to) - top2(pair.from));
-          const low = pair.from.n < MIN_N || pair.to.n < MIN_N;
+          const low = dim(pair.from.n) || dim(pair.to.n);
           const w = pg.text(plotX(i), y + 69, signed(dm), 8, { bold: true, color: low ? P_MUTED : P_INK });
           const w2 = pg.text(plotX(i) + w + 3, y + 69, "median %ile", 7, { color: P_INK2 });
           const x3 = plotX(i) + w + w2 + 16;
@@ -1814,6 +1829,18 @@ $("#seasons").addEventListener("change", render);
 document.querySelectorAll("[data-display]").forEach((btn) => btn.addEventListener("click", () => {
   ui.table = btn.dataset.display === "table";
   document.querySelectorAll("[data-display]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+  render();
+}));
+// Small groups: Grey / Color. Remembered in this browser (like the theme), so a
+// small district only has to pick Color once.
+function setSmallColor(on) {
+  ui.smallColor = on;
+  document.querySelectorAll("[data-small]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.small === "color") === on)));
+}
+try { setSmallColor(localStorage.getItem("mapSmallGroups") === "color"); } catch (e) { /* storage blocked: keep Grey */ }
+document.querySelectorAll("[data-small]").forEach((btn) => btn.addEventListener("click", () => {
+  setSmallColor(btn.dataset.small === "color");
+  try { localStorage.setItem("mapSmallGroups", btn.dataset.small); } catch (e) { /* not remembered; fine */ }
   render();
 }));
 $("#export").addEventListener("click", exportCsv);
