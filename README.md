@@ -17,7 +17,15 @@ To share it, send that file. Zip it first if your email system blocks `.html` at
    - `AssessmentResults.csv` and `StudentsBySchool.csv` on their own.
 
    Drop several years at once if you like; repeated rows are skipped. Other CSVs in the download (such as ClassAssignments) are listed as ignored.
+
+   Or click **choose files** or **choose a folder** instead of dropping. Choose a folder is the sure way to load an unzipped folder. Your browser may ask whether to "upload" it, but nothing leaves your computer.
+   - If a browser won't let the page read a dropped folder, the page says so and suggests choose a folder.
+   - Opening a .zip in File Explorer shows it like a folder, but files dragged out of that view can't be dropped into a browser. Drag the .zip itself, or right-click it and choose **Extract All** first.
 4. Use the three settings boxes above the chart.
+
+The number of students tested (N) is shown just above each bar. Under the color key, notes about any filters in use are always shown, and **How to read this chart** opens the full explanation. In the PDF, all of these notes are printed under the color key on page 1.
+
+The first panel is always the **whole district**: every grade added together for each term, with the same filters as the rest of the page. If you pick a school, it becomes that whole school. Each row shows which grades tested that term (e.g. "Grades K-8" if only K-8 took Winter tests), because a change in the mix of grades can move the results on its own. In One school year view it shows just that year's terms. It also comes first in the table and the summary CSV (Cohort = "All"), and with Show students on you can click it to list everyone in it.
 
 **Report** (what to show)
 - **View:**
@@ -32,12 +40,12 @@ To share it, send that file. Zip it first if your email system blocks `.html` at
   - The count only covers the years you load. With files from 2019-20 on, 8 years is the most anyone can have.
   - A year with no files breaks every student's run, and the note under the chart says so.
 - Each student is counted by their details as listed for that term. In same-students comparisons, the first term counts.
-- Small groups are greyed out (unless Small groups is set to Color), and the chosen group is named on charts, PDFs and exports.
+- Small groups are marked N=7\*, and the chosen group is named on charts, PDFs and exports.
 - **Show students** turns on the student drill-down (see below).
 
 **Format** (how to view or share)
 - **Display: Chart / Table.**
-- **Small groups: Grey / Color.** Grey (the default) greys out bars with fewer than 10 students. Color shows them like every other bar, which helps small districts where many grades have under 10 students. The N is still shown and the hover tip still warns. The page remembers the choice in that browser.
+- **Small groups: Color / Grey.** Color (the default) shows bars with fewer than 10 students like every other bar. Grey greys them out. Either way their N is bold with an asterisk (N=7\*). The page remembers the choice in that browser.
 - **Download: PDF** saves the current view straight to a PDF file: landscape, multi-page, with page numbers. The page builds the PDF itself, so it works offline.
 - **Download: Summary CSV** saves counts and percentages for all cohorts (never student rows).
 
@@ -68,7 +76,7 @@ To share the tool with another district, send them `index.html`. That one file i
 - Subject comes from the Subject column, except when Course names Reading or Language Usage. Newer CDFs file both under Subject "Language Arts", so Course is used to split them into Reading, Language Usage and Reading (Spanish).
 - Comparisons end on the next "To" term after the "From" term. Spring → Fall means the following fall.
 - Changes are shown as median-percentile change and the change in % of students in HiAvg + High.
-- Bars with fewer than 10 students are greyed out, unless Small groups is set to Color. Tables and the summary CSV always mark them "N<10".
+- Bars with fewer than 10 students are marked N=7\* (and greyed out if Small groups is set to Grey). Tables and the summary CSV mark them "N<10".
 
 ## Fake data for testing
 ```

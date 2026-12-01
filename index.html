@@ -170,6 +170,7 @@
   .panel { margin: 0 0 28px; break-inside: avoid; }
   .panel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 6px; }
   .panel-head .sub { color: var(--muted); }
+  .panel.district { padding-bottom: 14px; border-bottom: 2px solid var(--line); }
   .panel-body { overflow-x: auto; }
   .row { display: grid; gap: 0 18px; align-items: center; }
   .row + .row { border-top: 1px solid var(--line); }
@@ -180,7 +181,7 @@
   .rowlabel span { display: block; color: var(--muted); font-size: 12px; }
 
   .subj-head { font-weight: 600; }
-  .axis { position: relative; height: 16px; margin-right: 64px; color: var(--muted); font-size: 11px; }
+  .axis { position: relative; height: 16px; color: var(--muted); font-size: 11px; }
   .pairmode .axis { margin-left: 54px; }
   .axis span { position: absolute; transform: translateX(-50%); }
   .axis span:first-child { transform: none; }
@@ -218,7 +219,10 @@
     box-shadow: 0 0 0 2px var(--surface);
     font-size: 10px; font-weight: 700; line-height: 18px; text-align: center;
   }
-  .n { width: 56px; flex: none; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .barwrap { flex: 1; min-width: 0; }
+  .nline { line-height: 14px; margin-bottom: 2px; }
+  .n { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .n.small { font-weight: 700; color: var(--ink); }
   .lown .bar { filter: grayscale(1); opacity: 0.45; }
   .lown .bubble { border-color: var(--muted); color: var(--muted); }
   .lown .n, .lown.delta { color: var(--muted); }
@@ -227,12 +231,16 @@
   .cell.pair { display: block; }
   .pline { display: flex; align-items: center; gap: 8px; }
   .ptag { width: 46px; flex: none; font-size: 11px; color: var(--muted); }
-  .delta { margin: 0 64px 2px 54px; font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 16px; }
+  .delta { margin: 0 0 2px 54px; font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 16px; }
   .delta b { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 4px; }
   .lown.delta b { color: var(--muted); }
 
-  .notes { color: var(--ink-2); font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .notes { color: var(--ink-2); font-size: 13px; margin: -6px 0 12px; }
   .notes p { margin: 4px 0; }
+  #activeNotes:empty { display: none; }
+  #howTo summary { cursor: pointer; color: var(--accent); width: fit-content; }
+  #howTo[open] { border-left: 3px solid var(--line); padding-left: 10px; }
+  #howTo[open] summary { margin-bottom: 4px; }
   .empty-state { color: var(--ink-2); padding: 30px 0; }
   #printHeader { display: none; color: var(--ink-2); margin: 0 0 8px; }
 
@@ -318,7 +326,8 @@
     <div id="drop">
       Drop NWEA CDF downloads here: the <b>.zip</b> files as they are, unzipped folders, or the
       <b>AssessmentResults.csv</b> and <b>StudentsBySchool.csv</b> files themselves
-      (as many terms and years as you like), or <label>choose files<input id="picker" type="file" accept=".csv,.zip,text/csv,application/zip" multiple></label>.
+      (as many terms and years as you like), or <label>choose files<input id="picker" type="file" accept=".csv,.zip,text/csv,application/zip" multiple></label>
+      or <label title="Your browser may ask to &quot;upload&quot; the folder. Nothing leaves your computer: the page only reads it.">choose a folder<input id="folderPicker" type="file" webkitdirectory multiple></label>.
     </div>
     <div id="status"></div>
     <div id="loadActions" hidden><button type="button" id="clear">Clear data</button></div>
@@ -391,9 +400,9 @@
       </div>
       <div class="ctl-line">
         <span class="ctl-label">Small groups</span>
-        <span class="seg-toggle" role="group" aria-label="Small groups" title="Bars with fewer than 10 students. Grey is a reminder to treat them with care; Color shows them like every other bar.">
-          <button type="button" data-small="grey" aria-pressed="true">Grey</button>
-          <button type="button" data-small="color" aria-pressed="false">Color</button>
+        <span class="seg-toggle" role="group" aria-label="Small groups" title="Bars with fewer than 10 students. Either way their N is marked with an asterisk (N=7*).">
+          <button type="button" data-small="color" aria-pressed="true">Color</button>
+          <button type="button" data-small="grey" aria-pressed="false">Grey</button>
         </span>
       </div>
       <div class="ctl-line">
@@ -406,8 +415,10 @@
 
   <div id="printHeader"></div>
   <div id="legend"></div>
+  <!-- Notes about the current filters (always shown) and the full explanation (click to open). -->
+  <div id="activeNotes" class="notes"></div>
+  <details id="howTo" class="notes" hidden><summary>How to read this chart</summary><div id="howToBody"></div></details>
   <section id="chart"><p class="empty-state">No data loaded yet.</p></section>
-  <div id="notes"></div>
 </main>
 <div id="tip" role="tooltip"></div>
 
@@ -447,7 +458,7 @@ const SEASONS = ["Fall", "Winter", "Spring"];  // order within a school year
 // The version of this tool. Bump it for each GitHub release (e.g. "1.1.0"),
 // so people can tell which copy they have: it shows next to the title and
 // in the PDF footer.
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 const MIN_N = 10;              // bars with fewer students than this are greyed out (unless Small groups = Color)
 const PREFERRED_SUBJECTS = ["Reading", "Mathematics", "Language Usage", "Science"];
 
@@ -826,12 +837,19 @@ function rebuild() {
    ========================================================================= */
 const cellKey = (cohort, termIdx, subject) => cohort + "|" + termIdx + "|" + subject;
 
+// The "whole district" bars use this in place of a graduation year: every
+// cohort (every grade) added together. It still respects all the filters.
+const ALL = "all";
+
 function newCell(cohort, termIdx, subject) {
   return { cohort, termIdx, subject, n: 0,
            counts: { Low: 0, LoAvg: 0, Avg: 0, HiAvg: 0, High: 0 }, pctiles: [] };
 }
 function addToCell(c, r) {
   c.n++;
+  // Lowest and highest grade in the cell (only differs for whole-district cells).
+  c.gmin = Math.min(c.gmin ?? r.grade, r.grade);
+  c.gmax = Math.max(c.gmax ?? r.grade, r.grade);
   c.counts[r.quint]++;
   if (r.pctile !== null) c.pctiles.push(r.pctile);
 }
@@ -867,9 +885,12 @@ function aggregate(f, subjects) {
   for (const r of records) {
     if (!wanted.has(r.subject)) continue;
     if (!passes(r, f)) continue;
-    const key = cellKey(r.cohort, r.termIdx, r.subject);
-    if (!cells.has(key)) cells.set(key, newCell(r.cohort, r.termIdx, r.subject));
-    addToCell(cells.get(key), r);
+    // Each result counts twice: once in its own cohort, once in the whole district.
+    for (const cohort of [r.cohort, ALL]) {
+      const key = cellKey(cohort, r.termIdx, r.subject);
+      if (!cells.has(key)) cells.set(key, newCell(cohort, r.termIdx, r.subject));
+      addToCell(cells.get(key), r);
+    }
   }
   cells.forEach(finishCell);
   return cells;
@@ -899,11 +920,13 @@ function aggregateMatched(f, subjects, fromSeason, toSeason) {
     const toIdx = nextTermIdx(r.termIdx, toSeason);
     const later = recordIndex.get(r.sid + "|" + r.subject + "|" + toIdx);
     if (!later) continue;
-    const key = cellKey(r.cohort, r.termIdx, r.subject);
-    if (!pairs.has(key)) pairs.set(key, { from: newCell(r.cohort, r.termIdx, r.subject), to: newCell(r.cohort, toIdx, r.subject) });
-    const p = pairs.get(key);
-    addToCell(p.from, r);
-    addToCell(p.to, later);
+    for (const cohort of [r.cohort, ALL]) {
+      const key = cellKey(cohort, r.termIdx, r.subject);
+      if (!pairs.has(key)) pairs.set(key, { from: newCell(cohort, r.termIdx, r.subject), to: newCell(cohort, toIdx, r.subject) });
+      const p = pairs.get(key);
+      addToCell(p.from, r);
+      addToCell(p.to, later);
+    }
   }
   pairs.forEach((p) => { finishCell(p.from); finishCell(p.to); });
   return pairs;
@@ -916,10 +939,11 @@ function aggregateMatched(f, subjects, fromSeason, toSeason) {
    A row is either one term ({cohort, termIdx}) or, in compare mode, a pair
    of terms ({cohort, fromIdx, toIdx}).
    ========================================================================= */
-const ui = { view: "cohort", table: false, compare: false, smallColor: false };
+const ui = { view: "cohort", table: false, compare: false, smallColor: true };
 
 // Should a bar with n students be greyed out? Only when it's small AND the
-// "Small groups" setting is on Grey. Small districts may pick Color instead.
+// "Small groups" setting is on Grey. Color is the default; small groups are
+// always marked with an asterisk on their N either way.
 const dim = (n) => n < MIN_N && !ui.smallColor;
 
 const checkedValues = (sel) => [...document.querySelectorAll(sel + " input:checked")].map((i) => i.value);
@@ -961,10 +985,52 @@ const rowHasData = (s, row) => s.subjects.some((subj) => s.compare
   ? getPair(s, row.cohort, row.fromIdx, row.toIdx, subj)
   : s.cells.has(cellKey(row.cohort, row.termIdx, subj)));
 
+// "Grades K-12" for a whole-district row: the grade range across its cells.
+function gradeRange(cells) {
+  const got = cells.filter(Boolean);
+  if (!got.length) return "All grades";
+  const lo = Math.min(...got.map((c) => c.gmin)), hi = Math.max(...got.map((c) => c.gmax));
+  return lo === hi ? `Grade ${gradeName(lo)}` : `Grades ${gradeName(lo)}-${gradeName(hi)}`;
+}
+// The cells (both terms, in compare mode) behind one row, for every subject shown.
+function rowCells(s, row) {
+  return s.subjects.flatMap((subj) => {
+    if (!s.compare) return [s.cells.get(cellKey(row.cohort, row.termIdx, subj))];
+    const p = getPair(s, row.cohort, row.fromIdx, row.toIdx, subj);
+    return p ? [p.from, p.to] : [];
+  });
+}
+// Grade text for a table/CSV row: the cohort's grade, or the district's range.
+// The range keeps the word "Grades" so Excel doesn't read "6-8" as a date.
+const gradeText = (cohort, fallYear, cells) =>
+  cohort === ALL ? gradeRange(cells) : gradeName(gradeIn(cohort, fallYear));
+
 const compareText = (s) => `${s.from} → ${s.to}${s.matched ? " (same students)" : " (all tested)"}`;
 
+/* The whole-district panel, always shown first. In "By cohort" it covers
+   every term loaded; in "One school year" just that year's terms. */
+function districtPanel(s) {
+  const years = ui.view === "cohort" ? fallYears() : [Number($("#year").value)];
+  let rows;
+  if (s.compare) {
+    rows = years.map((fy) => {
+      const fromIdx = termIndex(fy, s.from);
+      const toIdx = nextTermIdx(fromIdx, s.to);
+      return { cohort: ALL, fromIdx, toIdx, title: termShort(fromIdx), sub: `→ ${termShort(toIdx)}` };
+    });
+  } else {
+    rows = allTermIdxs().filter((idx) => years.includes(fallYearOf(idx)) && s.seasons.includes(seasonOf(idx)))
+      .map((idx) => ({ cohort: ALL, termIdx: idx, title: termShort(idx) }));
+  }
+  rows = rows.filter((r) => rowHasData(s, r));
+  for (const r of rows) r[s.compare ? "sub2" : "sub"] = gradeRange(rowCells(s, r));
+  const title = s.school === "__all" ? "Whole district" : `Whole school: ${s.school}`;
+  const sub = ["All grades combined", s.groupText, s.compare ? compareText(s) : ""].filter(Boolean).join(" · ");
+  return { title, sub, rows, district: true };
+}
+
 function buildPanels(s) {
-  const panels = [];
+  const panels = [districtPanel(s)];
   if (ui.view === "cohort") {
     const choice = $("#cohort").value;
     const cohorts = choice === "__all" ? allCohorts() : [Number(choice)];
@@ -1026,7 +1092,7 @@ function buildPanels(s) {
 
 // One bar + its median lane + its N label. `label` describes the bar in tooltips.
 function barBlock(c, label) {
-  if (!c) return `<div class="plot nodata">no tests</div><div class="n"></div>`;
+  if (!c) return `<div class="barwrap"><div class="plot nodata">no tests</div></div>`;
   // data-drill tells the drill-down which group was clicked: cohort|term|subject|quintile.
   // It holds no student information.
   const drillId = (q) => `data-drill="${c.cohort}|${c.termIdx}|${esc(c.subject)}|${q}"`;
@@ -1044,9 +1110,11 @@ function barBlock(c, label) {
   const bubble = c.median === null ? "" :
     `<div class="bubble" style="left:${Math.min(97, Math.max(3, c.median))}%"
           data-tip="${esc(`${label}\nMedian percentile: ${c.median}`)}" ${drillId("")}>${c.median}</div>`;
-  const nTip = c.n < MIN_N ? `Fewer than ${MIN_N} students: interpret with great caution.` : `${c.n} students tested`;
-  return `<div class="plot"><div class="bar">${segs}</div><div class="lane">${bubble}</div></div>
-          <div class="n" data-tip="${esc(nTip)}" ${drillId("")}>N=${c.n}</div>`;
+  // The student count sits just above the bar. Small groups get a bold "N=7*".
+  const small = c.n < MIN_N;
+  const nTip = small ? `${c.n} students tested: fewer than ${MIN_N}` : `${c.n} students tested`;
+  return `<div class="barwrap"><div class="nline"><span class="n${small ? " small" : ""}" data-tip="${esc(nTip)}" ${drillId("")}>N=${c.n}${small ? "*" : ""}</span></div>
+          <div class="plot"><div class="bar">${segs}</div><div class="lane">${bubble}</div></div></div>`;
 }
 
 const top2 = (c) => pct(c.counts.HiAvg + c.counts.High, c.n);
@@ -1082,12 +1150,13 @@ function renderPairCell(p, s, label, subject) {
 function renderPanel(p, s) {
   const cols = `grid-template-columns: 8.5rem repeat(${s.subjects.length}, minmax(${s.compare ? 300 : 220}px, 1fr))`;
   const ticks = [0, 20, 40, 60, 80, 100].map((t) => `<span style="left:${t}%">${t}</span>`).join("");
-  let html = `<div class="panel${s.compare ? " pairmode" : ""}"><div class="panel-head"><h2>${esc(p.title)}</h2><span class="sub">${esc(p.sub)}</span></div><div class="panel-body">`;
+  let html = `<div class="panel${s.compare ? " pairmode" : ""}${p.district ? " district" : ""}"><div class="panel-head"><h2>${esc(p.title)}</h2><span class="sub">${esc(p.sub)}</span></div><div class="panel-body">`;
   html += `<div class="row head" style="${cols}"><div></div>` +
     s.subjects.map((subj) => `<div><div class="subj-head">${esc(subj)}</div><div class="axis">${ticks}</div></div>`).join("") + `</div>`;
   for (const r of p.rows) {
     const gradeAt = gradeIn(r.cohort, s.compare ? fallYearOf(r.fromIdx) : fallYearOf(r.termIdx));
-    const label = s.compare ? `Grade ${gradeName(gradeAt)} · Class of ${r.cohort}` : `${termShort(r.termIdx)} · Grade ${gradeName(gradeAt)} · Class of ${r.cohort}`;
+    const who = r.cohort === ALL ? `${p.title} · ${gradeRange(rowCells(s, r))}` : `Grade ${gradeName(gradeAt)} · Class of ${r.cohort}`;
+    const label = s.compare ? who : `${termShort(r.termIdx)} · ${who}`;
     const cellsHtml = s.subjects.map((subj) => s.compare
       ? renderPairCell(getPair(s, r.cohort, r.fromIdx, r.toIdx, subj), s, `${label} · ${subj}`, subj)
       : renderTermCell(s.cells.get(cellKey(r.cohort, r.termIdx, subj)), `${label} · ${subj}`)).join("");
@@ -1111,7 +1180,8 @@ function render() {
     chart.innerHTML = `<p class="empty-state">${store.files.length
       ? "No usable test results yet. Make sure you load both AssessmentResults.csv and StudentsBySchool.csv."
       : "No data loaded yet."}</p>`;
-    $("#legend").innerHTML = $("#notes").innerHTML = $("#printHeader").innerHTML = "";
+    $("#legend").innerHTML = $("#activeNotes").innerHTML = $("#printHeader").innerHTML = "";
+    $("#howTo").hidden = true;
     return;
   }
   closeDrawer();      // filters changed, so an open student list would be out of date
@@ -1124,7 +1194,7 @@ function render() {
   $("#legend").innerHTML = `<div class="legend">` +
     QUINTILES.map((qt) => `<span><i class="swatch" style="background:var(--q-${qt.key.toLowerCase()})"></i>${qt.key} <small>(${qt.range.replace(" percentile", "")})</small></span>`).join("") +
     `<span><i class="swatch dot"></i>Median percentile</span>
-     ${ui.smallColor ? `<span>N under ${MIN_N}: treat with care</span>` : `<span><i class="swatch grey"></i>Fewer than ${MIN_N} students</span>`}</div>`;
+     <span>${ui.smallColor ? "" : `<i class="swatch grey"></i>`}<b>N*</b> Fewer than ${MIN_N} students</span></div>`;
 
   if (ui.table) {
     chart.innerHTML = renderTable(panels, s);
@@ -1135,7 +1205,11 @@ function render() {
     fitBarLabels();
   }
 
-  $("#notes").innerHTML = `<div class="notes">${notesList(s).map((n) => `<p>${esc(n)}</p>`).join("")}</div>`;
+  // Only the contents change, so "How to read this chart" stays open or closed as the user left it.
+  const { general, active } = notesList(s);
+  $("#activeNotes").innerHTML = active.map((n) => `<p>${esc(n)}</p>`).join("");
+  $("#howToBody").innerHTML = general.map((n) => `<p>${esc(n)}</p>`).join("");
+  $("#howTo").hidden = false;
 }
 
 // Show each "23%" label only if it fits inside its segment; otherwise leave the
@@ -1167,15 +1241,21 @@ function streakNote(n) {
     (missing.length ? ` No files were loaded for ${missing.join(", ")}, which breaks every student's run at that point.` : "");
 }
 
-// The explanatory notes under the chart (also used in the PDF).
+// The notes shown with the legend (and in the PDF, under the legend).
+//   active:  about the filters in use right now, always shown
+//   general: how to read the chart, under "How to read this chart"
 function notesList(s) {
-  return [
-    "Bars show the share of tested students in each NWEA achievement quintile; numbers inside are percentages. The circle is the median national percentile, on the same 0-100 scale. If a group matched national norms, each segment would be about 20% wide.",
+  const active = [
+    s.filter.streak !== "__all" ? streakNote(Number(s.filter.streak)) : "",
+    s.groupText ? `Student group (${s.groupText}): each student's details as listed for that term${s.compare && s.matched ? " (the first term, for same-students comparisons)" : ""}.` : "",
+  ];
+  const general = [
+    `Bars show the share of tested students in each NWEA achievement quintile; numbers inside are percentages. The circle is the median national percentile, on the same 0-100 scale. If a group matched national norms, each segment would be about 20% wide. N above each bar is the number of students tested; N=7* marks a group of fewer than ${MIN_N}.`,
     s.compare ? `Comparisons: percentiles are measured against each season's national norms, so a positive change means the group gained ground on students nationally, not just that scores went up. "Same students only" counts students with a result in both terms; otherwise each term shows everyone tested then. "pts HiAvg+High" is the change in the share of students in the top two quintiles, in percentage points.` : "",
     "One test per student per subject per term (the growth-measure test, otherwise the latest).",
-    s.filter.streak !== "__all" ? streakNote(Number(s.filter.streak)) : "",
-    s.groupText ? `Student group (${s.groupText}): each student's details as listed for that term${s.compare && s.matched ? " (the first term, for same-students comparisons)" : ""}. ${ui.smallColor ? `Groups under ${MIN_N} students are shown in color` : "Small groups are greyed out"}; treat them with care.` : "",
-  ].filter(Boolean);
+    `${s.school === "__all" ? "Whole district" : "Whole school"}: every grade tested in that term added together, with the same filters. Which grades tested can change from term to term (the grade range is shown on each row), and that alone can move the results.`,
+  ];
+  return { active: active.filter(Boolean), general: general.filter(Boolean) };
 }
 
 /* =========================================================================
@@ -1190,7 +1270,7 @@ const PAIR_COLUMNS = ["Cohort", "From term", "To term", "Subject", "Grade (from)
 const noteFor = (n) => (n < MIN_N ? `N<${MIN_N}` : "");
 
 function termRow(c) {
-  return [c.cohort, termShort(c.termIdx), c.subject, gradeName(gradeIn(c.cohort, fallYearOf(c.termIdx))), c.n,
+  return [c.cohort === ALL ? "All" : c.cohort, termShort(c.termIdx), c.subject, gradeText(c.cohort, fallYearOf(c.termIdx), [c]), c.n,
     ...QUINTILES.map((q) => c.counts[q.key]),
     ...QUINTILES.map((q) => pct(c.counts[q.key], c.n).toFixed(1)),
     c.median ?? "", noteFor(c.n, [fallYearOf(c.termIdx)])];
@@ -1200,7 +1280,7 @@ function pairRow(s, cohort, fromIdx, toIdx, subject, p) {
   const { from, to } = p;
   const share = (c, k) => (c ? pct(c.counts[k], c.n).toFixed(1) : "");
   const both = from && to && from.median !== null && to.median !== null;
-  return [cohort, termShort(fromIdx), termShort(toIdx), subject, gradeName(gradeIn(cohort, fallYearOf(fromIdx))),
+  return [cohort === ALL ? "All" : cohort, termShort(fromIdx), termShort(toIdx), subject, gradeText(cohort, fallYearOf(fromIdx), [from]),
     s.matched ? "Same students" : "All tested", from ? from.n : 0, to ? to.n : 0,
     ...QUINTILES.map((q) => share(from, q.key)), ...QUINTILES.map((q) => share(to, q.key)),
     from?.median ?? "", to?.median ?? "", both ? to.median - from.median : "",
@@ -1249,7 +1329,7 @@ function exportCsv() {
   const s = currentSettings();
   const rows = [];
   if (s.compare) {
-    for (const cohort of allCohorts()) for (const fy of fallYears()) for (const subj of s.subjects) {
+    for (const cohort of [ALL, ...allCohorts()]) for (const fy of fallYears()) for (const subj of s.subjects) {
       const fromIdx = termIndex(fy, s.from);
       const toIdx = nextTermIdx(fromIdx, s.to);
       const pair = getPair(s, cohort, fromIdx, toIdx, subj);
@@ -1258,7 +1338,8 @@ function exportCsv() {
   } else {
     [...s.cells.values()]
       .filter((c) => s.seasons.includes(seasonOf(c.termIdx)))
-      .sort((a, b) => a.cohort - b.cohort || a.termIdx - b.termIdx || a.subject.localeCompare(b.subject))
+      // whole district first, then by graduation year
+      .sort((a, b) => (a.cohort === ALL ? 0 : a.cohort) - (b.cohort === ALL ? 0 : b.cohort) || a.termIdx - b.termIdx || a.subject.localeCompare(b.subject))
       .forEach((c) => rows.push(termRow(c)));
   }
   const quote = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
@@ -1444,17 +1525,20 @@ function buildPdf() {
   const newPage = () => { pg = new PdfPage(); pages.push(pg); y = PM; };
 
   // Column layout: a label column, then one column per subject.
-  const labelW = 98, gap = 14, nW = 34, tagW = s.compare ? 28 : 0;
+  const labelW = 98, gap = 14, tagW = s.compare ? 28 : 0;
   const colW = (PW - 2 * PM - labelW - gap * (s.subjects.length - 1)) / s.subjects.length;
-  const plotW = colW - tagW - nW - 4;
+  const plotW = colW - tagW - 4;
   const colX = (i) => PM + labelW + i * (colW + gap);
   const plotX = (i) => colX(i) + tagW;
-  const rowH = s.compare ? 74 : 34;
+  const rowH = s.compare ? 94 : 44;
 
-  // One bar + median lane + N label; top edge at yTop. 28 points tall.
+  // N label, then the bar + median lane under it; top edge at yTop. 38 points tall.
   function bar(x, yTop, c) {
-    if (!c) { pg.text(x, yTop + 9, "no tests", 7, { color: P_MUTED }); return; }
+    if (!c) { pg.text(x, yTop + 19, "no tests", 7, { color: P_MUTED }); return; }
     const low = dim(c.n);
+    const small = c.n < MIN_N;
+    pg.text(x, yTop + 7, `N=${c.n}${small ? "*" : ""}`, 7, { bold: small, color: small && !low ? P_INK : P_MUTED });
+    yTop += 10;
     for (let t = 0; t <= 100; t += 20) pg.line(x + plotW * t / 100, yTop - 1, x + plotW * t / 100, yTop + 28, P_LINE, 0.4);
     let left = 0;
     const present = QUINTILES.filter((q) => c.counts[q.key]);
@@ -1473,7 +1557,6 @@ function buildPdf() {
       pg.circle(cx, yTop + 19.5, 6.5, P_WHITE, low ? P_MUTED : P_INK, 1);
       pg.text(cx, yTop + 21.8, String(c.median), 6.2, { bold: true, align: "center", color: low ? P_MUTED : P_INK });
     }
-    pg.text(x + plotW + 4, yTop + 8.5, `N=${c.n}`, 7, { color: low ? P_MUTED : P_INK2 });
   }
 
   function panelHead(p, continued) {
@@ -1505,13 +1588,18 @@ function buildPdf() {
   }
   pg.circle(lx + 4, y + 4, 4, P_WHITE, P_INK, 1);
   lx += 12 + pg.text(lx + 12, y + 7, "Median percentile", 7.5, { color: P_INK2 }) + 12;
-  if (ui.smallColor) {
-    pg.text(lx, y + 7, `N under ${MIN_N}: treat with care`, 7.5, { color: P_INK2 });
-  } else {
-    pg.rect(lx, y, 8, 8, greyed("#7d7c22"));
-    pg.text(lx + 12, y + 7, `Fewer than ${MIN_N} students`, 7.5, { color: P_INK2 });
+  if (!ui.smallColor) { pg.rect(lx, y, 8, 8, greyed("#7d7c22")); lx += 12; }
+  lx += pg.text(lx, y + 7, "N*", 7.5, { bold: true }) + 4;
+  pg.text(lx, y + 7, `Fewer than ${MIN_N} students`, 7.5, { color: P_INK2 });
+  y += 18;
+
+  // Notes go right under the legend (a PDF can't expand "How to read this chart").
+  const { general, active } = notesList(s);
+  for (const n of [...active, ...general]) {
+    for (const line of wrapText(n, 7.5, PW - 2 * PM)) { pg.text(PM, y + 7, line, 7.5, { color: P_INK2 }); y += 10; }
+    y += 3;
   }
-  y += 20;
+  y += 8;
 
   if (!panels.length) pg.text(PM, y + 20, "No results for this selection.", 10, { color: P_INK2 });
 
@@ -1532,21 +1620,21 @@ function buildPdf() {
       s.subjects.forEach((subj, i) => {
         if (!s.compare) { bar(plotX(i), y + 4, s.cells.get(cellKey(r.cohort, r.termIdx, subj))); return; }
         const pair = getPair(s, r.cohort, r.fromIdx, r.toIdx, subj);
-        pg.text(colX(i), y + 12, s.from, 7, { color: P_MUTED });
-        pg.text(colX(i), y + 42, s.to, 7, { color: P_MUTED });
+        pg.text(colX(i), y + 22, s.from, 7, { color: P_MUTED });
+        pg.text(colX(i), y + 62, s.to, 7, { color: P_MUTED });
         bar(plotX(i), y + 4, pair && pair.from);
-        bar(plotX(i), y + 34, pair && pair.to);
+        bar(plotX(i), y + 44, pair && pair.to);
         if (pair && pair.from && pair.to && pair.from.median !== null && pair.to.median !== null) {
           const dm = pair.to.median - pair.from.median;
           const dt = Math.round(top2(pair.to) - top2(pair.from));
           const low = dim(pair.from.n) || dim(pair.to.n);
-          const w = pg.text(plotX(i), y + 69, signed(dm), 8, { bold: true, color: low ? P_MUTED : P_INK });
-          const w2 = pg.text(plotX(i) + w + 3, y + 69, "median %ile", 7, { color: P_INK2 });
+          const w = pg.text(plotX(i), y + 89, signed(dm), 8, { bold: true, color: low ? P_MUTED : P_INK });
+          const w2 = pg.text(plotX(i) + w + 3, y + 89, "median %ile", 7, { color: P_INK2 });
           const x3 = plotX(i) + w + w2 + 16;
-          const w3 = pg.text(x3, y + 69, signed(dt), 8, { bold: true, color: low ? P_MUTED : P_INK });
-          pg.text(x3 + w3 + 3, y + 69, "pts HiAvg+High", 7, { color: P_INK2 });
+          const w3 = pg.text(x3, y + 89, signed(dt), 8, { bold: true, color: low ? P_MUTED : P_INK });
+          pg.text(x3 + w3 + 3, y + 89, "pts HiAvg+High", 7, { color: P_INK2 });
         } else if (pair) {
-          pg.text(plotX(i), y + 69, "change needs both terms", 7, { color: P_MUTED });
+          pg.text(plotX(i), y + 89, "change needs both terms", 7, { color: P_MUTED });
         }
       });
       y += rowH;
@@ -1554,16 +1642,7 @@ function buildPdf() {
     y += 12;
   }
 
-  // ---- Notes (wrapped), then a footer with page numbers on every page ----
-  const noteLines = notesList(s).flatMap((n) => [...wrapText(n, 7.5, PW - 2 * PM), ""]);
-  if (y + 14 > bottom) newPage();
-  pg.line(PM, y, PW - PM, y, P_LINE, 0.5);
-  y += 12;
-  for (const line of noteLines) {
-    if (y > bottom) newPage();
-    if (line) pg.text(PM, y, line, 7.5, { color: P_INK2 });
-    y += line ? 10 : 4;
-  }
+  // ---- Footer with page numbers on every page ----
   pages.forEach((p, i) => {
     p.text(PM, PH - PM + 14, `MAP Cohort Viewer v${APP_VERSION} - summary counts only, no student-level data`, 7, { color: P_MUTED });
     p.text(PW - PM, PH - PM + 14, `Page ${i + 1} of ${pages.length}`, 7, { color: P_MUTED, align: "right" });
@@ -1744,16 +1823,24 @@ async function csvsFromZip(file) {
 /* ---- Dropped folders ---------------------------------------------------
    When a folder is dropped, the browser hands us "entries" we can walk like
    a file tree. This collects every file inside (including sub-folders).
-   The entries must be grabbed immediately during the drop event, which is
-   why the first line runs before anything is awaited.
+   Everything is grabbed immediately during the drop event, before anything
+   is awaited, because the browser empties the drop data straight after.
+   Some browsers refuse to list a folder's contents (Chrome can, for a page
+   opened by double-clicking). Those folders are reported back as problems
+   instead of failing silently, and "choose a folder" is the way round it.
+   Returns { files, problems }.
    ------------------------------------------------------------------------ */
 async function filesFromDrop(dataTransfer) {
+  const plain = [...dataTransfer.files];
   const entries = [...dataTransfer.items].map((item) => item.webkitGetAsEntry && item.webkitGetAsEntry()).filter(Boolean);
-  if (!entries.length) return [...dataTransfer.files];
-  const files = [];
+  if (!entries.length) return { files: plain, problems: [] };
+  const files = [], problems = [];
   async function walk(entry) {
-    if (entry.isFile) files.push(await new Promise((ok, fail) => entry.file(ok, fail)));
-    else if (entry.isDirectory) {
+    if (entry.isFile) {
+      const file = await new Promise((ok, fail) => entry.file(ok, fail));
+      file.relPath = entry.fullPath.replace(/^\//, "");    // e.g. "Fall 2024/AssessmentResults.csv"
+      files.push(file);
+    } else if (entry.isDirectory) {
       const reader = entry.createReader();
       let batch;
       do {   // folders are listed in batches; keep asking until one comes back empty
@@ -1762,16 +1849,31 @@ async function filesFromDrop(dataTransfer) {
       } while (batch.length);
     }
   }
-  for (const e of entries) await walk(e);
-  return files;
+  for (const e of entries) {
+    try {
+      await walk(e);
+    } catch (err) {
+      // A plain file can still be read the ordinary way.
+      const same = e.isFile && plain.find((f) => f.name === e.name);
+      if (same) files.push(same);
+      else problems.push({ name: e.name, kind: "error",
+        message: `This browser wouldn't let the page read inside this ${e.isDirectory ? "folder" : "file"} (${err.name || err.message}). Use "choose a folder" above instead, or drop the .zip or the CSV files themselves.` });
+    }
+  }
+  return { files, problems };
 }
 
-async function handleFiles(fileList) {
+// problems: folders that couldn't be read (from filesFromDrop), listed with the files.
+async function handleFiles(fileList, problems = []) {
   const files = [...fileList].filter((f) => /\.(csv|zip)$/i.test(f.name));
   if (!files.length) {
-    $("#status").innerHTML = `<p class="bad">No .csv or .zip files found in what was dropped.</p>`;
+    $("#status").innerHTML = problems.length
+      ? problems.map((p) => `<p class="bad"><b>${esc(p.name)}</b>: ${esc(p.message)}</p>`).join("")
+      : `<p class="bad">No .csv or .zip files found in what was dropped. If you dragged them from inside a zip you opened in File Explorer,
+         drag the .zip file itself instead, or right-click it and choose Extract All first.</p>`;
     return;
   }
+  store.files.push(...problems);
   $("#status").innerHTML = `<p>Reading ${files.length} file(s)...</p>`;
   for (const file of files) {
     // Everything below reads the files inside the browser only.
@@ -1788,7 +1890,8 @@ async function handleFiles(fileList) {
         store.files.push({ name: file.name, kind: "error", message: `Couldn't open this zip: ${err.message}` });
       }
     } else {
-      loadCsvText(file.name, await file.text());
+      // Show the folder too when there is one, so files from several terms can be told apart.
+      loadCsvText(file.relPath || file.webkitRelativePath || file.name, await file.text());
     }
   }
   rebuild();
@@ -1801,11 +1904,20 @@ async function handleFiles(fileList) {
 const drop = $("#drop");
 ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
-drop.addEventListener("drop", async (e) => { e.preventDefault(); handleFiles(await filesFromDrop(e.dataTransfer)); });
+drop.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  try {
+    const { files, problems } = await filesFromDrop(e.dataTransfer);
+    await handleFiles(files, problems);
+  } catch (err) {   // never fail silently
+    $("#status").innerHTML = `<p class="bad">Couldn't read what was dropped (${esc(err.name || err.message)}). Try "choose a folder" or "choose files" instead.</p>`;
+  }
+});
 // Stop the browser from opening a file that misses the drop zone.
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => e.preventDefault());
 $("#picker").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
+$("#folderPicker").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
 
 // ---- Controls ----
 document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => {
@@ -1831,13 +1943,12 @@ document.querySelectorAll("[data-display]").forEach((btn) => btn.addEventListene
   document.querySelectorAll("[data-display]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
   render();
 }));
-// Small groups: Grey / Color. Remembered in this browser (like the theme), so a
-// small district only has to pick Color once.
+// Small groups: Color (default) / Grey. Remembered in this browser, like the theme.
 function setSmallColor(on) {
   ui.smallColor = on;
   document.querySelectorAll("[data-small]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.small === "color") === on)));
 }
-try { setSmallColor(localStorage.getItem("mapSmallGroups") === "color"); } catch (e) { /* storage blocked: keep Grey */ }
+try { setSmallColor(localStorage.getItem("mapSmallGroups") !== "grey"); } catch (e) { /* storage blocked: keep Color */ }
 document.querySelectorAll("[data-small]").forEach((btn) => btn.addEventListener("click", () => {
   setSmallColor(btn.dataset.small === "color");
   try { localStorage.setItem("mapSmallGroups", btn.dataset.small); } catch (e) { /* not remembered; fine */ }
@@ -1888,17 +1999,23 @@ function showDrawer() {
 function openDrill(ctx) {
   const f = readFilters();
   const schoolText = [f.school === "__all" ? "All schools" : f.school, groupText(f)].filter(Boolean).join(" · ");
-  const inCell = (r, idx) => r.cohort === ctx.cohort && r.termIdx === idx && r.subject === ctx.subject && passes(r, f);
+  const whole = ctx.cohort === ALL;
+  const inCell = (r, idx) => (whole || r.cohort === ctx.cohort) && r.termIdx === idx && r.subject === ctx.subject && passes(r, f);
   const base = [
     { key: "name", label: "Student" },
     { key: "sid", label: "StudentID" },
     { key: "school", label: "School" },
+    ...(whole ? [{ key: "grade", label: "Grade", num: true, format: gradeName }] : []),
   ];
+  // Words for the group in the panel's subtitle.
+  const groupWords = (idx) => whole
+    ? (f.school === "__all" ? "Whole district" : "Whole school") + " (all grades)"
+    : `Class of ${ctx.cohort} · Grade ${gradeName(gradeIn(ctx.cohort, fallYearOf(idx)))}`;
 
   if (!ctx.pair) {
     // ---- One term: everyone in this cohort/term/subject ----
     drill.rows = records.filter((r) => inCell(r, ctx.termIdx)).map((r) => ({
-      name: nameOf(r.sid), sid: r.sid, school: r.school, rit: r.rit, pctile: r.pctile, quint: r.quint }));
+      name: nameOf(r.sid), sid: r.sid, school: r.school, grade: r.grade, rit: r.rit, pctile: r.pctile, quint: r.quint }));
     drill.cols = [...base,
       { key: "rit", label: "RIT", num: true },
       { key: "pctile", label: "Percentile", num: true },
@@ -1907,7 +2024,7 @@ function openDrill(ctx) {
     $("#drawerFilter").innerHTML = drill.filters.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
     $("#drawerFilter").value = ctx.quint ? `q:${ctx.quint}` : "all";
     $("#drawerTitle").textContent = `${termShort(ctx.termIdx)} · ${ctx.subject}`;
-    $("#drawerSub").textContent = `Class of ${ctx.cohort} · Grade ${gradeName(gradeIn(ctx.cohort, fallYearOf(ctx.termIdx)))} · ${schoolText}`;
+    $("#drawerSub").textContent = `${groupWords(ctx.termIdx)} · ${schoolText}`;
     drill.sortKey = "pctile";
   } else {
     // ---- Two terms: one row per student, both results side by side ----
@@ -1930,7 +2047,7 @@ function openDrill(ctx) {
     }
     const fromName = seasonOf(fromIdx), toName = seasonOf(toIdx);
     drill.rows = [...bySid].map(([sid, { from, to }]) => ({
-      name: nameOf(sid), sid, school: (from || to).school,
+      name: nameOf(sid), sid, school: (from || to).school, grade: (from || to).grade,
       fromP: from ? from.pctile : null, fromQ: from ? from.quint : "",
       toP: to ? to.pctile : null, toQ: to ? to.quint : "",
       dP: from && to && from.pctile !== null && to.pctile !== null ? to.pctile - from.pctile : null,
@@ -1951,7 +2068,7 @@ function openDrill(ctx) {
     const side = ctx.termIdx === fromIdx ? "from" : "to";
     $("#drawerFilter").value = ctx.quint ? `${side}:${ctx.quint}` : "all";
     $("#drawerTitle").textContent = `${termShort(fromIdx)} → ${termShort(toIdx)} · ${ctx.subject}`;
-    $("#drawerSub").textContent = `Class of ${ctx.cohort} · Grade ${gradeName(gradeIn(ctx.cohort, fallYearOf(fromIdx)))} · ${schoolText} · ${matched ? "same students" : "all tested"}`;
+    $("#drawerSub").textContent = `${groupWords(fromIdx)} · ${schoolText} · ${matched ? "same students" : "all tested"}`;
     drill.sortKey = "dP";
   }
   drill.ctx = ctx;
@@ -2126,7 +2243,7 @@ $("#chart").addEventListener("click", (e) => {
   const [cohort, termIdx, subject, quint] = target.dataset.drill.split("|");
   const pairEl = target.closest("[data-pair]");
   const pair = pairEl ? (([f, t]) => ({ fromIdx: Number(f), toIdx: Number(t) }))(pairEl.dataset.pair.split("|")) : null;
-  openDrill({ cohort: Number(cohort), termIdx: Number(termIdx), subject, quint, pair });
+  openDrill({ cohort: cohort === ALL ? ALL : Number(cohort), termIdx: Number(termIdx), subject, quint, pair });
 });
 $("#drawerClose").addEventListener("click", closeDrawer);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer(); });
