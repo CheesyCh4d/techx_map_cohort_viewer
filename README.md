@@ -91,6 +91,3 @@ The script writes two overlapping exports (2019-20 to 2022-23, and 2022-23 to 20
 - Fall and Spring include all four subjects. Winter is Math and Reading for grades K–8 only.
 - Ethnicity and gender are not linked to scores in the fake data.
 - Spring 2019-20 is missing on purpose (COVID).
-
-## Never commit real data
-`.gitignore` blocks every `*.csv` except `sample/fake_*.csv`.
